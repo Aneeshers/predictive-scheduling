@@ -1,0 +1,7 @@
+read /Users/aneesh/Documents/predictive-sched/main.tex, then write a very technical blog using html using /Users/aneesh/Documents/predictive-sched/BerkeleyMonoTrial-Regular.otf, it should include /Users/aneesh/Documents/predictive-sched/predictive_scheduling_allocation.gif as opening animation or visual abstract, it should be technical heavy, but also friendly question with opening questions like Given a fixed total token budget across a batch of queries, how do we distribute tokens across queries to maximize accuracy? and tldr like Predict how “worth it” extra reasoning tokens will be for each query before you generate, then allocate a fixed batch token budget to the queries with the highest expected payoff.
+
+have code blocks, questions, include figures, if it's a pdf, figure out how to load that just like a figure in latex, it should include github asset in such that when you click on it goes to code link , arxiv button to go to paper link
+
+it should be extremely researchy and minimalsitic and technical
+
+the authors are Katrina Brown * 1 Aneesh Muppidi * 1 Rana Shahout 1
