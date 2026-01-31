@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Predictive Scheduling for LLM Reasoning</title>
+    <style>
+        @font-face {
+            font-family: 'Berkeley Mono';
+            src: url('BerkeleyMonoTrial-Regular.otf') format('opentype');
+            font-weight: normal;
+            font-style: normal;
+        }
+        
+         :root {
+            --bg: #ffffff;
+            --fg: #1a1a1a;
+            --accent: #8B0000;
+            --code-bg: #f4f4f4;
+            --border: #e0e0e0;
+            --muted: #666;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Berkeley Mono', 'SF Mono', 'Consolas', monospace;
+            background: var(--bg);
+            color: var(--fg);
+            line-height: 1.7;
+            font-size: 14px;
+        }
+        
+        .container {
+            max-width: 820px;
+            margin: 0 auto;
+            padding: 60px 24px;
+        }
+        /* Header */
+        
+        header {
+            margin-bottom: 48px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 32px;
+        }
+        
+        .venue {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--muted);
+            margin-bottom: 16px;
+        }
+        
+        h1 {
+            font-size: 28px;
+            font-weight: 600;
+            line-height: 1.3;
+            margin-bottom: 20px;
+            letter-spacing: -0.5px;
+        }
+        
+        .authors {
+            font-size: 13px;
+            color: var(--muted);
+            margin-bottom: 24px;
+        }
+        
+        .authors span {
+            color: var(--fg);
+        }
+        
+        .buttons {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            font-family: inherit;
+            font-size: 12px;
+            text-decoration: none;
+            border: 1px solid var(--border);
+            background: white;
+            color: var(--fg);
+            transition: all 0.15s ease;
+        }
+        
+        .btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+        
+        .btn img {
+            width: 16px;
+            height: 16px;
+        }
+        
+        .btn-primary {
+            background: var(--fg);
+            color: white;
+            border-color: var(--fg);
+        }
+        
+        .btn-primary:hover {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: white;
+        }
+        /* Visual Abstract */
+        
+        .visual-abstract {
+            margin: 48px 0;
+            text-align: center;
+        }
+        
+        .visual-abstract img {
+            max-width: 100%;
+            border: 1px solid var(--border);
+        }
+        
+        .visual-abstract figcaption {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        /* Question Block */
+        
+        .question-block {
+            background: linear-gradient(135deg, #f8f8f8 0%, #fff 100%);
+            border-left: 3px solid var(--accent);
+            padding: 24px;
+            margin: 40px 0;
+            font-size: 15px;
+            font-style: italic;
+        }
+        /* TLDR */
+        
+        .tldr {
+            background: var(--code-bg);
+            padding: 20px 24px;
+            margin: 32px 0;
+            border: 1px solid var(--border);
+        }
+        
+        .tldr-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--accent);
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        
+        .tldr p {
+            margin: 0;
+            font-size: 13px;
+        }
+        /* Sections */
+        
+        h2 {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 48px 0 20px 0;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        h3 {
+            font-size: 14px;
+            font-weight: 600;
+            margin: 32px 0 12px 0;
+            color: var(--accent);
+        }
+        
+        p {
+            margin-bottom: 16px;
+        }
+        /* Code Blocks */
+        
+        pre {
+            background: #1a1a1a;
+            color: #e0e0e0;
+            padding: 20px;
+            overflow-x: auto;
+            margin: 24px 0;
+            font-size: 12px;
+            line-height: 1.6;
+            border-radius: 0;
+        }
+        
+        code {
+            font-family: 'Berkeley Mono', monospace;
+        }
+        
+        .inline-code {
+            background: var(--code-bg);
+            padding: 2px 6px;
+            font-size: 12px;
+            border: 1px solid var(--border);
+        }
+        /* Algorithm Box */
+        
+        .algorithm {
+            border: 1px solid var(--border);
+            margin: 32px 0;
+            background: white;
+        }
+        
+        .algorithm-header {
+            background: var(--code-bg);
+            padding: 12px 16px;
+            font-size: 12px;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .algorithm-body {
+            padding: 16px;
+            font-size: 12px;
+        }
+        
+        .algorithm-body .line {
+            margin: 4px 0;
+            padding-left: 20px;
+            position: relative;
+        }
+        
+        .algorithm-body .line-num {
+            position: absolute;
+            left: 0;
+            color: var(--muted);
+            font-size: 10px;
+        }
+        
+        .keyword {
+            color: var(--accent);
+            font-weight: 600;
+        }
+        /* Figures */
+        
+        figure {
+            margin: 40px 0;
+        }
+        
+        figure img,
+        figure embed,
+        figure object {
+            width: 100%;
+            border: 1px solid var(--border);
+            background: white;
+        }
+        
+        figcaption {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 12px;
+            padding: 0 8px;
+            line-height: 1.6;
+        }
+        
+        figcaption strong {
+            color: var(--fg);
+        }
+        /* Math */
+        
+        .math {
+            font-style: italic;
+            padding: 16px;
+            background: var(--code-bg);
+            margin: 20px 0;
+            overflow-x: auto;
+            font-size: 13px;
+            text-align: center;
+        }
+        /* Lists */
+        
+        ul,
+        ol {
+            margin: 16px 0 16px 24px;
+        }
+        
+        li {
+            margin-bottom: 8px;
+        }
+        /* Table */
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 24px 0;
+            font-size: 12px;
+        }
+        
+        th,
+        td {
+            border: 1px solid var(--border);
+            padding: 10px 12px;
+            text-align: left;
+        }
+        
+        th {
+            background: var(--code-bg);
+            font-weight: 600;
+        }
+        
+        .easy {
+            background: #e8f5e9;
+        }
+        
+        .medium {
+            background: #fff8e1;
+        }
+        
+        .hard {
+            background: #ffebee;
+        }
+        /* Highlight Box */
+        
+        .highlight-box {
+            border: 2px solid var(--accent);
+            padding: 20px;
+            margin: 32px 0;
+            background: #fdf8f8;
+        }
+        
+        .highlight-box h4 {
+            color: var(--accent);
+            margin-bottom: 12px;
+            font-size: 13px;
+        }
+        /* Footer */
+        
+        footer {
+            margin-top: 64px;
+            padding-top: 32px;
+            border-top: 1px solid var(--border);
+            font-size: 12px;
+            color: var(--muted);
+        }
+        /* Equation */
+        
+        .equation {
+            background: white;
+            border: 1px solid var(--border);
+            padding: 20px;
+            margin: 24px 0;
+            text-align: center;
+            font-size: 13px;
+        }
+        
+        .equation-label {
+            float: right;
+            color: var(--muted);
+        }
+        /* Key findings */
+        
+        .findings {
+            display: grid;
+            gap: 16px;
+            margin: 24px 0;
+        }
+        
+        .finding {
+            border-left: 3px solid var(--accent);
+            padding: 12px 16px;
+            background: var(--code-bg);
+        }
+        
+        .finding-num {
+            font-size: 10px;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        a {
+            color: var(--accent);
+        }
+        
+        .figure-img {
+            width: 100%;
+            display: block;
+            border: 1px solid var(--border);
+            background: white;
+        }
+        
+        .note {
+            font-size: 11px;
+            color: var(--muted);
+            font-style: italic;
+        }
+        
+        .references {
+            font-size: 12px;
+            line-height: 1.8;
+        }
+        
+        .references li {
+            margin-bottom: 8px;
+            padding-left: 8px;
+        }
+        
+        .references a {
+            text-decoration: none;
+        }
+        
+        .references a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <div class="venue">ES-FoMo III Workshop, ICML 2025, Vancouver, Canada</div>
+            <h1>Predictive Scheduling for Efficient Inference-Time Reasoning in Large Language Models</h1>
+            <div class="authors">
+                <a href="https://katrinarbrown.com" target="_blank"><span>Katrina Brown</span></a><sup>*1</sup>,
+                <a href="https://aneeshers.github.io" target="_blank"><span>Aneesh Muppidi</span></a><sup>*1</sup>,
+                <a href="https://sites.google.com/view/ranash" target="_blank"><span>Rana Shahout</span></a><sup>2</sup>
+                <br>
+                <span style="color: var(--accent);"><sup>1</sup>Harvard College &nbsp;&nbsp; <sup>2</sup>Harvard SEAS &nbsp;&nbsp; <sup>*</sup>Equal contribution</span>
+            </div>
+            <div class="buttons">
+                <a href="https://github.com/brownkat6/reasoning-scheduling" class="btn btn-primary" target="_blank">
+                    <img src="assets/github.png" alt="GitHub" style="filter: invert(1);"> Code
+                </a>
+                <a href="https://arxiv.org/abs/XXXX.XXXXX" class="btn" target="_blank">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                    </svg> arXiv
+                </a>
+                <a href="main.tex" class="btn" target="_blank">
+                    LaTeX
+                </a>
+            </div>
+        </header>
+
+        <figure class="visual-abstract">
+            <img src="predictive_scheduling_allocation.gif" alt="Predictive Scheduling Animation">
+            <figcaption>Visual Abstract: Greedy token allocation based on predicted early-stopping probabilities</figcaption>
+        </figure>
+
+        <div class="question-block">
+            Given a fixed total token budget across a batch of queries, how do we distribute tokens across queries to maximize accuracy?
+        </div>
+
+        <div class="tldr">
+            <div class="tldr-label">TL;DR</div>
+            <p>We train lightweight predictors to estimate how much reasoning each query needs <em>before</em> generation begins, then use a greedy algorithm to allocate a fixed token budget where it matters most. The result: up to <strong>+7.9% accuracy</strong>                at identical compute cost, closing over half the gap to an oracle with perfect foresight.</p>
+        </div>
+
+        <h2>One Size Doesn't Fit All!</h2>
+        <p>
+            Chain-of-thought (CoT) reasoning has become the dominant paradigm for getting LLMs to solve complex problems. The idea is that instead of jumping straight to an answer, the model "thinks out loud," generating intermediate reasoning steps that guide it
+            toward the correct solution. This approach has really remarkable capabilities in logic/math/coding and multi-step problem solving.
+        </p>
+        <p>
+            However, in practice, we typically allocate a <em>fixed</em> token budget to every query—say, 256 tokens of reasoning per problem. This uniform approach creates two distinct failure modes:
+        </p>
+        <p>
+            <strong>Easy queries waste compute.</strong> Consider a simple arithmetic problem like "What is 15% of 80?" A competent model can solve this in 30-40 tokens. Giving it 256 tokens means we're burning through unnecessary computation, adding
+            latency, and inflating API costs—all for no accuracy benefit.
+        </p>
+        <p>
+            <strong>Hard queries get starved.</strong> Meanwhile, a multi-step word problem involving rates, ratios, and unit conversions might genuinely need 200+ tokens to work through correctly. If we've set our budget at 128 tokens to save costs,
+            we're forcing the model to truncate its reasoning mid-thought, almost guaranteeing a wrong answer.
+        </p>
+        <p>
+            The waste is staggering at scale. Production LLM services handle millions of queries daily. If even 30% of those queries could be solved with half the typical token budget, the savings in compute, latency, and cost would be enormous. Conversely, if we're
+            systematically under-allocating to hard problems, we're leaving accuracy on the table.
+        </p>
+        <p>
+            This raises a natural question. What if we could predict, <em>before generating a single token</em>, how much reasoning each query actually needs?
+        </p>
+
+        <h2>So...Predict First, Then Allocate</h2>
+        <p>
+            The core insight behind predictive scheduling is that the information needed to estimate a query's difficulty is already present in the model—we just need to extract it. When an LLM processes a question, its hidden states encode rich information about
+            the problem's structure and likely solution path. We can train lightweight predictors to read these signals and forecast how much reasoning will be required.
+        </p>
+        <p>
+            Our framework operates in three stages. First, we run a fast forward pass through the model to extract hidden states from the query. Second, a trained predictor maps these hidden states to an estimate of the query's "reasoning requirements." Third, a
+            scheduling algorithm uses these estimates to distribute a fixed total token budget across all queries in a batch, giving more tokens to queries that need them and fewer to queries that don't.
+        </p>
+
+        <h3>Early-Stopping Probability Vectors</h3>
+        <p>
+            To train our predictors, we first need ground truth labels that capture how a query's success probability changes with token budget. We construct these labels empirically using what we call "early-stopping probability vectors."
+        </p>
+        <p>
+            For each query in our training set, we generate 100 independent reasoning traces using temperature sampling. Within each trace, we insert a forced-answer probe at regular intervals (every 16 tokens, up to 256 tokens). The probe is a string that forces
+            the model to commit to a final answer at that point:
+        </p>
+        <pre><code>"Oh, I suddenly got the answer to the whole problem, Final Answer\n\n\[ \boxed{"</code></pre>
+        <p>
+            By comparing these forced answers against the ground truth, we can compute the empirical probability of success at each checkpoint. The result is a 16-dimensional vector for each query, where entry <em>k</em> represents P(correct | k×16 tokens
+            of reasoning).
+        </p>
+        <p>
+            These vectors reveal striking patterns. Easy problems show a rapid rise in success probability within the first few checkpoints, then plateau near 1.0. Hard problems remain near zero until much higher token budgets, and may never reach high accuracy even
+            at maximum budget. Medium problems fall somewhere in between, with gradual improvement across the token range.
+        </p>
+
+        <figure>
+            <img src="figures/early_stopping_kde_combined.png" alt="Early stopping KDE distribution" class="figure-img">
+            <figcaption>
+                <strong>Figure 1.</strong> Distribution of correct-answer probabilities across token budgets. At low budgets, success probabilities cluster near 0; at high budgets, they cluster near 1. The bimodal structure suggests that problems tend
+                to be either "solved" or "not solved" at each budget level, with relatively few queries in intermediate states.
+            </figcaption>
+        </figure>
+
+        <h3>Approach 1, MLP on Hidden States</h3>
+        <p>
+            Our first prediction approach extracts hidden states from intermediate transformer layers and trains a simple MLP to predict the early-stopping probability vector. The architecture is deliberately lightweight: two fully-connected layers with 256 hidden
+            units, ReLU activations, and a final sigmoid to constrain outputs to [0,1]. We train separate MLPs for each transformer layer to systematically evaluate which layers encode the most predictive signal.
+        </p>
+        <p>
+            Why hidden states? When a transformer processes a query, each layer builds increasingly abstract representations of the input. Early layers capture surface-level features like syntax and token identity. Middle layers integrate these into semantic representations
+            that capture meaning and relationships. Late layers specialize toward the specific output format. Our hypothesis was that middle layers—which balance syntactic and semantic information—would provide the strongest signal for reasoning difficulty
+            prediction.
+        </p>
+
+        <h3>Approach 2, LoRA Fine-Tuned Predictor</h3>
+        <p>
+            Our second approach takes a more integrated route: we fine-tune the base LLM itself (with LoRA) to predict early-stopping probabilities directly from the raw question text. This method uses rank-16 LoRA adapters on the query and value projections, followed
+            by a regression head that maps the final hidden state to a 16-dimensional probability vector.
+        </p>
+        <p>
+            The motivation here is that predicting reasoning complexity is fundamentally a linguistic task. Certain phrases and structures—"prove that," "derive," "show that"—tend to signal harder problems, while "calculate," "find," or "what is" often indicate more
+            straightforward computations. A fine-tuned language model should be able to learn these patterns directly from text, without requiring explicit hidden state extraction.
+        </p>
+
+        <h2>Which Transformer Layers Carry the Signal?</h2>
+        <p>
+            One of our most striking findings concerns <em>where</em> in the transformer the predictive signal lives. We trained identical MLP predictors on hidden states from each of the 28 layers of DeepSeek-R1-Distill-Qwen-1.5B and measured their correlation
+            with ground truth early-stopping probabilities.
+        </p>
+        <p>
+            The results show a clear inverted U-shape across model depth. Early layers (1-6) achieve correlations below 0.6—they capture syntactic features but lack the semantic depth needed for difficulty assessment. Late layers (21-28) show similar limitations,
+            having specialized too heavily toward output generation to retain general reasoning signals. But middle layers (12-17) significantly outperform both extremes, with layer 16 achieving the highest test correlation of <strong>0.742</strong>.
+        </p>
+
+        <figure>
+            <img src="figures/figure1_correlation_analysis.png" alt="Layer-wise correlation analysis" class="figure-img">
+            <figcaption>
+                <strong>Figure 2.</strong> Layer-wise correlation analysis for early-stopping prediction. The top panel shows Pearson correlation coefficients for MLPs trained on different layer features. Middle layers (12-17) substantially outperform
+                early and late layers, confirming our hypothesis about the optimal balance of syntactic and semantic features.
+            </figcaption>
+        </figure>
+
+        <div class="highlight-box">
+            <h4>Key Finding: Middle Layers Are Most Informative</h4>
+            Layer 16 of DeepSeek-R1-Distill-Qwen-1.5B achieves <strong>Pearson r = 0.742</strong> for predicting early-stopping probabilities. Middle layers (12-17) consistently outperform both early layers (which lack semantic depth) and late layers
+            (which over-specialize for output generation). This finding has practical implications: practitioners can extract maximum predictive signal with minimal computational overhead by targeting middle layers specifically.
+        </div>
+
+        <p>
+            We also analyzed the efficiency of each layer using a correlation-to-loss ratio metric, which measures predictive power per unit of error. This analysis further confirms the effectiveness of middle layers, which achieve 15-20% higher efficiency than early
+            or late layers. The implication is clear: if you're building a reasoning-length predictor, target the middle of the network.
+        </p>
+
+        <figure>
+            <img src="figures/figure2_loss_analysis.png" alt="Loss analysis across layers" class="figure-img">
+            <figcaption>
+                <strong>Figure 3.</strong> Loss analysis across transformer layers. The top-left panel shows test MSE by layer; the top-right shows the MSE-correlation tradeoff; the bottom panel presents correlation-to-loss ratios for top-performing layers.
+                Middle layers achieve the best balance of low loss and high correlation.
+            </figcaption>
+        </figure>
+
+        <h2>The Greedy Allocation Algorithm</h2>
+        <p>
+            Once we have predicted early-stopping probabilities for each query in a batch, we need an algorithm to translate these predictions into token allocations. The goal is to maximize expected accuracy across the batch subject to a fixed total token budget.
+        </p>
+        <p>
+            We adopt a greedy approach that iteratively allocates tokens to the query with the highest marginal gain. The algorithm begins by assigning each query a minimum allocation (16 tokens). Then, at each step, it computes the expected accuracy improvement
+            from giving one additional token window to each query and allocates to the query with the highest gain. This process continues until the budget is exhausted or no query would benefit from additional tokens.
+        </p>
+
+        <div class="algorithm">
+            <div class="algorithm-header">Algorithm 1: Greedy Token Allocation</div>
+            <div class="algorithm-body">
+                <div class="line"><span class="line-num">1</span><span class="keyword">Require:</span> Q (queries), B (budget), W (window=16), P (probability vectors)</div>
+                <div class="line"><span class="line-num">2</span>allocations ← [W] × |Q| <span class="note">// minimum allocation</span></div>
+                <div class="line"><span class="line-num">3</span>remaining ← B·|Q| - Σ allocations</div>
+                <div class="line"><span class="line-num">4</span><span class="keyword">while</span> remaining ≥ W <span class="keyword">do</span></div>
+                <div class="line"><span class="line-num">5</span>&nbsp;&nbsp;gains ← ComputeGains(P, allocations, W)</div>
+                <div class="line"><span class="line-num">6</span>&nbsp;&nbsp;<span class="keyword">if</span> max(gains) ≤ 0 <span class="keyword">then break</span></div>
+                <div class="line"><span class="line-num">7</span>&nbsp;&nbsp;i* ← argmax(gains)</div>
+                <div class="line"><span class="line-num">8</span>&nbsp;&nbsp;allocations[i*] += W</div>
+                <div class="line"><span class="line-num">9</span>&nbsp;&nbsp;remaining -= W</div>
+                <div class="line"><span class="line-num">10</span><span class="keyword">return</span> allocations</div>
+            </div>
+        </div>
+
+        <p>
+            The <code class="inline-code">ComputeGains</code> function returns the marginal expected-accuracy improvement from adding one more window of W tokens to each query. For query <em>i</em> currently at checkpoint <em>k</em>, the gain is simply
+            P[i, k+1] - P[i, k]: the predicted increase in success probability from extending the reasoning budget.
+        </p>
+        <p>
+            This greedy algorithm has an intuitive interpretation. At low total budgets, it prioritizes easy queries because they offer the highest marginal gains—a small token investment yields a large jump in success probability. As the budget increases and easy
+            queries saturate, the algorithm shifts to medium queries, then finally to hard queries that require substantial investment before showing any improvement.
+        </p>
+
+        <figure>
+            <img src="figures/predictive_scheduling_visualization.png" alt="Greedy allocation visualization" class="figure-img">
+            <figcaption>
+                <strong>Figure 4.</strong> Visualization of greedy allocation in action. The left panel shows the early-stopping probability heatmap for eight queries (darker = higher P(correct)). The right panel shows how tokens are progressively allocated
+                across queries. Blue outlines indicate which query receives additional tokens at each step. Note how the algorithm initially favors easy queries (top rows) before shifting budget to harder queries (bottom rows).
+            </figcaption>
+        </figure>
+
+        <h2>A Simpler Alternative: Difficulty-Based Allocation</h2>
+        <p>
+            Predicting full 16-dimensional probability vectors may be overkill for practical allocation. A simpler approach is to classify each query into one of three difficulty categories—easy, medium, or hard—and allocate tokens based on category membership. This
+            reduces the prediction problem from regression to classification, which is often more robust to noise.
+        </p>
+        <p>
+            We define difficulty categories using the 256-token success probability from our training data. Queries in the bottom 20th percentile (success probability ≤ 0.18) are labeled "hard"; those in the top 20th percentile (≥ 0.84) are labeled "easy"; the remainder
+            are "medium." This stratification produces balanced classes and captures the qualitative distinction between problems that are trivially solvable, genuinely challenging, or somewhere in between.
+        </p>
+
+        <table>
+            <tr>
+                <th>Split</th>
+                <th>Total</th>
+                <th>Easy</th>
+                <th>Medium</th>
+                <th>Hard</th>
+            </tr>
+            <tr>
+                <td>Train</td>
+                <td>7,450</td>
+                <td class="easy">1,506</td>
+                <td class="medium">4,437</td>
+                <td class="hard">1,507</td>
+            </tr>
+            <tr>
+                <td>Test</td>
+                <td>1,294</td>
+                <td class="easy">271</td>
+                <td class="medium">760</td>
+                <td class="hard">263</td>
+            </tr>
+        </table>
+        <p class="note">Difficulty thresholds derived from training set: p₂₀ = 0.18, p₈₀ = 0.84 based on 256-token accuracy.</p>
+
+        <p>
+            To validate this categorization, we computed average early-stopping curves for each difficulty class. The results confirm that our categories capture fundamentally different reasoning patterns: easy problems show rapid improvement and early plateau; medium
+            problems improve gradually across the token range; hard problems remain near zero until the highest budgets. Crucially, these patterns are consistent between train and test sets, indicating that the categorization generalizes.
+        </p>
+
+        <figure>
+            <img src="figures/early_stopping_by_difficulty.png" alt="Early stopping by difficulty class" class="figure-img">
+            <figcaption>
+                <strong>Figure 5.</strong> Average early-stopping probability curves by difficulty class. Blue lines show training set averages; red lines show test set averages. The close tracking between train and test within each category validates
+                our difficulty stratification approach.
+            </figcaption>
+        </figure>
+
+        <h3>Difficulty Classifiers: Few-Shot vs. Fine-Tuned</h3>
+        <p>
+            We evaluated two approaches for difficulty classification. The first uses few-shot prompting with a commercial LLM (o4-mini), providing three labeled examples and asking the model to classify new queries. The second fine-tunes our base model with LoRA
+            to predict difficulty directly from question text.
+        </p>
+        <p>
+            The results strongly favor fine-tuning. The LoRA classifier achieves 66.3% test accuracy, compared to just 41.6% for the few-shot approach—a 24.7 percentage point improvement. Both methods struggle most with the medium category, which makes sense: the
+            boundary between "medium" and "easy" (or "hard") is inherently fuzzy, and many problems could reasonably be classified either way.
+        </p>
+
+        <figure>
+            <img src="figures/cs2241_confusion.png" alt="Confusion matrices" class="figure-img">
+            <figcaption>
+                <strong>Figure 6.</strong> Confusion matrices for difficulty classification. The few-shot approach (left) achieves only 41.6% accuracy, with substantial confusion between all categories. The LoRA fine-tuned classifier (right) reaches 66.3%
+                accuracy, with much stronger diagonal elements. Both methods show the expected pattern of medium-category confusion.
+            </figcaption>
+        </figure>
+
+        <div class="highlight-box">
+            <h4>Insight: Coarse-Grained Classification Outperforms Fine-Grained Regression</h4>
+            This result offers an important methodological lesson. Our LoRA-based early-stopping regressor achieved only r = 0.444 when predicting continuous probability vectors from text. But the same architecture achieves 66.3% accuracy when predicting discrete
+            difficulty categories. Linguistic features in problem statements do correlate with reasoning complexity—but this relationship is more robustly captured through coarse categorization than fine-grained continuous prediction.
+        </div>
+
+        <p>
+            Given difficulty predictions, the allocation algorithm is straightforward: we precompute optimal per-category budgets using the training set curves, then assign each query the budget corresponding to its predicted category. This approach is simpler than
+            full greedy allocation and, surprisingly, often performs better in practice.
+        </p>
+
+        <h2>Results: Putting It All Together</h2>
+        <p>
+            We evaluated our predictive scheduling approaches on the GSM8K test set, comparing against a uniform-allocation baseline and an oracle that uses ground-truth early-stopping probabilities. The results demonstrate that adaptive allocation consistently outperforms
+            uniform budgeting, with difficulty-based allocation proving most effective.
+        </p>
+
+        <figure>
+            <img src="figures/gsm8k_accuracy_budget.png" alt="GSM8K accuracy vs budget comparison" class="figure-img">
+            <figcaption>
+                <strong>Figure 7.</strong> Accuracy versus token budget for different allocation strategies. Difficulty-based allocation using LoRA predictions (green) consistently outperforms both size-based allocation using MLP layer 16 predictions
+                (blue) and the uniform baseline (gray) across all budget levels. The gap is most pronounced at intermediate budgets where allocation decisions have the greatest impact.
+            </figcaption>
+        </figure>
+
+        <p>
+            At an average budget of 96 tokens per query, difficulty-based allocation achieves up to <strong>7.9 percentage points</strong> higher accuracy than uniform allocation—at identical total compute cost. This improvement closes over 50% of the
+            gap to the oracle upper bound, demonstrating that our predictors capture meaningful signal about reasoning requirements.
+        </p>
+        <p>
+            Interestingly, the size-based approach (using MLP predictions of continuous probability vectors) shows mixed results. It outperforms uniform allocation at low budgets (16-96 tokens) where constraints are tight and adaptive allocation matters most. But
+            at higher budgets, prediction errors become more consequential, and size-based allocation actually underperforms the baseline. Difficulty-based allocation, with its more robust categorical predictions, avoids this pitfall and maintains consistent
+            gains across all budget levels.
+        </p>
+
+        <figure>
+            <img src="figures/cs2241_size_accuracy.png" alt="Size-based accuracy" class="figure-img">
+            <figcaption>
+                <strong>Figure 8.</strong> Size-based allocation using MLP predictions from layer 16. The adaptive approach outperforms uniform allocation in constrained-budget regimes (16-96 tokens) but falls below baseline at higher budgets. This crossover
+                suggests that continuous prediction errors accumulate as constraints relax.
+            </figcaption>
+        </figure>
+
+        <figure>
+            <img src="figures/cs2241_difficulty_allocation.png" alt="Difficulty allocation patterns" class="figure-img">
+            <figcaption>
+                <strong>Figure 9.</strong> Optimal token allocation by difficulty class under the oracle greedy algorithm. At low total budgets, nearly all tokens go to easy queries (green) which offer the highest marginal gains. As budget increases,
+                allocation shifts to medium queries (yellow), then finally to hard queries (red) which require substantial investment before showing improvement.
+            </figcaption>
+        </figure>
+
+        <h2>Code</h2>
+        <p>The core greedy allocation algorithm is simple to implement:</p>
+
+        <pre><code><span style="color:#569cd6">import</span> numpy <span style="color:#569cd6">as</span> np
+
+<span style="color:#569cd6">def</span> <span style="color:#dcdcaa">greedy_allocate</span>(prob_vectors, budget_per_query, window=<span style="color:#b5cea8">16</span>):
+    <span style="color:#6a9955">"""
+    Allocate tokens greedily based on predicted early-stopping probabilities.
+
+    Args:
+        prob_vectors: (N, K) array of P(correct | budget_k) for each query
+        budget_per_query: average token budget per query
+        window: allocation granularity (default 16 tokens)
+
+    Returns:
+        allocations: (N,) array of per-query token budgets
+    """</span>
+    n_queries, n_checkpoints = prob_vectors.shape
+    total_budget = budget_per_query * n_queries
+
+    <span style="color:#6a9955"># Initialize with minimum allocation</span>
+    allocations = np.full(n_queries, window)
+    remaining = total_budget - allocations.sum()
+
+    <span style="color:#6a9955"># Current checkpoint index for each query</span>
+    current_idx = np.zeros(n_queries, dtype=<span style="color:#569cd6">int</span>)
+
+    <span style="color:#569cd6">while</span> remaining >= window:
+        <span style="color:#6a9955"># Compute marginal gains</span>
+        gains = np.full(n_queries, -np.inf)
+        <span style="color:#569cd6">for</span> i <span style="color:#569cd6">in</span> <span style="color:#dcdcaa">range</span>(n_queries):
+            idx = current_idx[i]
+            <span style="color:#569cd6">if</span> idx + <span style="color:#b5cea8">1</span> < n_checkpoints:
+                gains[i] = prob_vectors[i, idx + <span style="color:#b5cea8">1</span>] - prob_vectors[i, idx]
+
+        <span style="color:#6a9955"># Check if any positive gain exists</span>
+        <span style="color:#569cd6">if</span> gains.max() <= <span style="color:#b5cea8">0</span>:
+            <span style="color:#569cd6">break</span>
+
+        <span style="color:#6a9955"># Allocate to query with highest marginal gain</span>
+        best_query = np.argmax(gains)
+        allocations[best_query] += window
+        current_idx[best_query] += <span style="color:#b5cea8">1</span>
+        remaining -= window
+
+    <span style="color:#569cd6">return</span> allocations
+
+
+<span style="color:#569cd6">def</span> <span style="color:#dcdcaa">difficulty_allocate</span>(difficulties, proportions, budget_per_query):
+    <span style="color:#6a9955">"""
+    Allocate tokens based on difficulty classification.
+
+    Args:
+        difficulties: (N,) array of difficulty labels (0=easy, 1=medium, 2=hard)
+        proportions: (3,) array of [p_easy, p_medium, p_hard]
+        budget_per_query: average token budget
+
+    Returns:
+        allocations: (N,) array of per-query token budgets
+    """</span>
+    <span style="color:#6a9955"># Pre-computed optimal budgets per difficulty (from training set curves)</span>
+    optimal_budgets = get_optimal_budgets(proportions, budget_per_query)
+
+    allocations = np.zeros(len(difficulties))
+    <span style="color:#569cd6">for</span> i, diff <span style="color:#569cd6">in</span> <span style="color:#dcdcaa">enumerate</span>(difficulties):
+        allocations[i] = optimal_budgets[diff]
+
+    <span style="color:#569cd6">return</span> allocations</code></pre>
+
+        <h2>Key Takeaways</h2>
+
+        <div class="findings">
+            <div class="finding">
+                <div class="finding-num">Finding 1</div>
+                <strong>Significant accuracy gains at equal compute.</strong> Predictive scheduling achieves up to +7.9 percentage points over uniform allocation, closing more than half the gap to an oracle with perfect foresight. These gains come purely
+                from smarter allocation—no additional tokens are consumed.
+            </div>
+            <div class="finding">
+                <div class="finding-num">Finding 2</div>
+                <strong>Middle transformer layers are most informative.</strong> Layer 16 achieves r = 0.742 for reasoning-length prediction. This finding provides practical guidance: extract hidden states from layers 12-17 for maximum predictive signal
+                with minimal overhead.
+            </div>
+            <div class="finding">
+                <div class="finding-num">Finding 3</div>
+                <strong>Coarse-grained prediction beats fine-grained.</strong> Difficulty-based allocation consistently outperforms continuous size prediction. Discrete categories are more robust to noise and easier to act on, even though they discard
+                information.
+            </div>
+            <div class="finding">
+                <div class="finding-num">Finding 4</div>
+                <strong>Plug-and-play compatibility.</strong> Our framework requires no modifications to the underlying LLM. Any model that exposes hidden states can benefit from predictive scheduling, making it immediately applicable to existing deployments.
+            </div>
+        </div>
+
+        <h2>Limitations and Future Directions</h2>
+        <p>
+            Our work has several limitations that point toward future research directions. First, we evaluated exclusively on GSM8K, a grade-school math benchmark. While our methods should generalize to other reasoning domains—code generation, logical deduction,
+            multi-hop QA—this remains to be validated empirically. Different domains may exhibit different difficulty signatures that require domain-specific predictors.
+        </p>
+        <p>
+            Second, our best predictor achieves r = 0.742, leaving substantial room for improvement before reaching oracle performance. Hybrid approaches that combine hidden-state features with linguistic pattern recognition may close this gap. Alternatively, ensembling
+            multiple layer-specific predictors could capture complementary signals.
+        </p>
+        <p>
+            Third, we focused on single-trace generation, but many production systems use multi-trace aggregation methods like self-consistency or tree-of-thoughts. Extending predictive scheduling to these settings—predicting not just trace length but optimal number
+            of traces—is a natural next step.
+        </p>
+        <p>
+            Finally, our current predictors provide point estimates without uncertainty quantification. At higher token budgets, where prediction errors become more consequential, calibrated uncertainty estimates could help the allocator hedge against misallocation.
+            Queries with high predictive uncertainty might receive moderate allocations rather than extreme ones.
+        </p>
+
+        <h2>References</h2>
+        <ol class="references">
+            <li id="ref-wei2022">
+                Wei et al. <a href="https://arxiv.org/abs/2201.11903">"Chain-of-Thought Prompting Elicits Reasoning in Large Language Models"</a> arXiv 2022
+            </li>
+            <li id="ref-wang2022">
+                Wang et al. <a href="https://arxiv.org/abs/2203.11171">"Self-Consistency Improves Chain-of-Thought Reasoning in Language Models"</a> NeurIPS 2022
+            </li>
+            <li id="ref-yao2023">
+                Yao et al. <a href="https://arxiv.org/abs/2305.10601">"Tree of Thoughts: Deliberate Problem Solving with Large Language Models"</a> arXiv 2023
+            </li>
+            <li id="ref-damani2024">
+                Damani et al. <a href="https://arxiv.org/abs/2410.04707">"Learning How Hard to Think: Input-Adaptive Allocation of LM Computation"</a> arXiv 2024
+            </li>
+            <li id="ref-fu2024">
+                Fu et al. <a href="https://arxiv.org/abs/2412.20993">"Efficiently Serving LLM Reasoning Programs with Certaindex"</a> arXiv 2024
+            </li>
+            <li id="ref-han2024">
+                Han et al. <a href="https://arxiv.org/abs/2412.18547">"Token-Budget-Aware LLM Reasoning"</a> arXiv 2024
+            </li>
+            <li id="ref-wu2025">
+                Wu et al. <a href="https://arxiv.org/abs/2502.07266">"When More is Less: Understanding Chain-of-Thought Length in LLMs"</a> arXiv 2025
+            </li>
+            <li id="ref-li2024">
+                Li et al. <a href="https://arxiv.org/abs/2401.10480">"Escape Sky-high Cost: Early-stopping Self-Consistency for Multi-step Reasoning"</a> arXiv 2024
+            </li>
+            <li id="ref-hu2022">
+                Hu et al. <a href="https://arxiv.org/abs/2106.09685">"LoRA: Low-Rank Adaptation of Large Language Models"</a> ICLR 2022
+            </li>
+            <li id="ref-cobbe2021">
+                Cobbe et al. <a href="https://arxiv.org/abs/2110.14168">"Training Verifiers to Solve Math Word Problems"</a> arXiv 2021
+            </li>
+            <li id="ref-liu2023">
+                Liu et al. <a href="https://arxiv.org/abs/2309.06180">"vLLM: Fast Inference for Large Language Models"</a> EMNLP 2023
+            </li>
+        </ol>
+
+        <h2>Citation</h2>
+        <pre><code>@article{brown2025predictive,
+  title={Predictive Scheduling for Efficient Inference-Time
+         Reasoning in Large Language Models},
+  author={Brown, Katrina and Muppidi, Aneesh and Shahout, Rana},
+  journal={arXiv preprint arXiv:XXXX.XXXXX},
+  year={2025}
+}</code></pre>
+
+        <footer>
+            <p>
+                <a href="https://katrinarbrown.com"><strong>Katrina Brown</strong></a> ·
+                <a href="https://aneeshers.github.io"><strong>Aneesh Muppidi</strong></a> ·
+                <a href="https://sites.google.com/view/ranash"><strong>Rana Shahout</strong></a><br> Harvard College · Harvard SEAS · April 2025
+            </p>
+            <p style="margin-top: 16px;">
+                <a href="https://github.com/brownkat6/reasoning-scheduling">GitHub</a> ·
+                <a href="https://arxiv.org/abs/XXXX.XXXXX">arXiv</a>
+            </p>
+        </footer>
+    </div>
+</body>
+
+</html>
