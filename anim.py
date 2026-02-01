@@ -184,7 +184,7 @@ def draw_heatmap_panel(ax, current_alloc, highlight, frame, total_steps):
         n_windows = alloc // WINDOW
         alloc_matrix[i, :n_windows] = prob_matrix[i, :n_windows]
 
-    ax.imshow(prob_matrix, cmap='Reds', alpha=0.15, aspect='auto', vmin=0, vmax=1)
+    ax.imshow(prob_matrix, cmap='Reds', alpha=0, aspect='auto', vmin=0, vmax=1)
     masked_alloc = np.ma.masked_where(alloc_matrix == 0, alloc_matrix)
     ax.imshow(masked_alloc, cmap='Reds', aspect='auto', vmin=0, vmax=1)
 
